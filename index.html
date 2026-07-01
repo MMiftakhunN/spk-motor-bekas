@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPK — Pemilihan Motor Bekas Terbaik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="ticket">
+    <p class="eyebrow">Sistem Pendukung Keputusan &middot; Dokumen Evaluasi No. 001/SPK-MTR</p>
+    <div class="header-row">
+      <div>
+        <h1>Pemilihan Motor Bekas Terbaik</h1>
+        <p class="sub">Aplikasi pendukung keputusan untuk menilai dan meranking unit motor bekas berdasarkan beberapa kriteria terbobot, menghasilkan rekomendasi unit terbaik secara objektif dan terukur.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn small" onclick="resetData()">↺ Reset Data</button>
+        <button class="btn small" onclick="window.print()">🖨 Cetak Laporan</button>
+      </div>
+    </div>
+    <span class="method-badge">◆ Metode: SAW — Simple Additive Weighting</span>
+  </header>
+
+  <nav class="stepper">
+    <button class="step active" data-i="0"><span class="num">01</span><span class="lbl">Data Kriteria</span></button>
+    <button class="step" data-i="1"><span class="num">02</span><span class="lbl">Data Alternatif</span></button>
+    <button class="step" data-i="2"><span class="num">03</span><span class="lbl">Normalisasi</span></button>
+    <button class="step" data-i="3"><span class="num">04</span><span class="lbl">Perhitungan</span></button>
+    <button class="step" data-i="4"><span class="num">05</span><span class="lbl">Hasil &amp; Ranking</span></button>
+  </nav>
+
+  <!-- PANEL 1: KRITERIA -->
+  <section class="panel active" id="p0">
+    <div class="panel-head">
+      <div>
+        <h2>Data Kriteria Penilaian</h2>
+        <p class="panel-desc">Bobot dan jenis kriteria (Benefit/Cost) dapat diubah langsung — seluruh perhitungan akan diperbarui otomatis. Total bobot harus tepat 100%.</p>
+      </div>
+      <span id="total-badge" class="total-badge ok">Total bobot: 100%</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Kode</th><th>Nama Kriteria</th><th>Satuan</th><th>Jenis</th><th>Bobot (%)</th></tr></thead>
+        <tbody id="tbl-kriteria"></tbody>
+      </table>
+    </div>
+    <div class="nav-btns"><span></span><button class="btn primary" onclick="goTo(1)">Lanjut ke Data Alternatif →</button></div>
+  </section>
+
+  <!-- PANEL 2: ALTERNATIF -->
+  <section class="panel" id="p1">
+    <div class="panel-head">
+      <div>
+        <h2>Data Alternatif — Unit Motor Bekas</h2>
+        <p class="panel-desc">Tambah, ubah, atau hapus unit motor bekas. Klik judul kolom untuk mengurutkan data.</p>
+      </div>
+      <button class="btn primary" onclick="openAltModal()">+ Tambah Alternatif</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" class="search-box" id="search-alt" placeholder="Cari nama unit…" oninput="renderAlternatif()">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--muted);" id="alt-count"></span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr id="thead-alt"></tr></thead>
+        <tbody id="tbl-alternatif"></tbody>
+      </table>
+    </div>
+    <div class="nav-btns"><button class="btn" onclick="goTo(-1)">← Kembali</button><button class="btn primary" onclick="goTo(1)">Lanjut ke Normalisasi →</button></div>
+  </section>
+
+  <!-- PANEL 3: NORMALISASI -->
+  <section class="panel" id="p2">
+    <h2>Normalisasi Matriks Keputusan</h2>
+    <p class="panel-desc">Setiap nilai kriteria dinormalisasi ke skala 0–1 agar dapat dijumlahkan lintas satuan yang berbeda (Rupiah, tahun, KM, skor).</p>
+    <div class="formula">
+      Kriteria <b>Benefit</b>&nbsp; → &nbsp;r<sub>ij</sub> = x<sub>ij</sub> / MAX(x<sub>j</sub>)<br>
+      Kriteria <b>Cost</b>&nbsp;&nbsp;&nbsp;&nbsp; → &nbsp;r<sub>ij</sub> = MIN(x<sub>j</sub>) / x<sub>ij</sub>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr id="thead-norm"></tr></thead>
+        <tbody id="tbl-normalisasi"></tbody>
+      </table>
+    </div>
+    <div class="nav-btns"><button class="btn" onclick="goTo(-1)">← Kembali</button><button class="btn primary" onclick="goTo(1)">Lanjut ke Perhitungan →</button></div>
+  </section>
+
+  <!-- PANEL 4: PERHITUNGAN -->
+  <section class="panel" id="p3">
+    <h2>Proses Perhitungan Nilai Preferensi</h2>
+    <p class="panel-desc">Nilai preferensi akhir (V) tiap alternatif diperoleh dari penjumlahan hasil kali matriks ternormalisasi dengan bobot kriteria.</p>
+    <div class="formula">V<sub>i</sub> = Σ ( w<sub>j</sub> &times; r<sub>ij</sub> ) &nbsp;untuk j = 1 .. n kriteria</div>
+    <div id="calc-steps"></div>
+    <div class="nav-btns"><button class="btn" onclick="goTo(-1)">← Kembali</button><button class="btn primary" onclick="goTo(1)">Lihat Hasil &amp; Ranking →</button></div>
+  </section>
+
+  <!-- PANEL 5: HASIL -->
+  <section class="panel" id="p4">
+    <div class="panel-head">
+      <div>
+        <h2>Hasil Akhir &amp; Ranking</h2>
+        <p class="panel-desc">Diurutkan dari nilai preferensi (V) tertinggi ke terendah. Klik baris untuk melihat rincian kontribusi tiap kriteria. Nilai tertinggi = paling direkomendasikan.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn small" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn small" onclick="window.print()">🖨 Cetak</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Rank</th><th>Unit Motor</th><th>Nilai Preferensi (V)</th><th></th></tr></thead>
+        <tbody id="tbl-ranking"></tbody>
+      </table>
+    </div>
+
+    <div class="step-block" style="margin-top:26px;">
+      <h3>Grafik Perbandingan Nilai Preferensi</h3>
+      <div id="chart-ranking"></div>
+    </div>
+
+    <div class="winner-card" id="winner-card"></div>
+
+    <div class="nav-btns"><button class="btn" onclick="goTo(-1)">← Kembali</button><span></span></div>
+  </section>
+
+  <footer>SPK MOTOR BEKAS &middot; METODE SAW &middot; DIHITUNG SECARA REAL-TIME DI BROWSER ANDA</footer>
+</div>
+
+<!-- MODAL: TAMBAH / EDIT ALTERNATIF -->
+<div class="overlay" id="alt-overlay">
+  <div class="modal">
+    <h3 id="alt-modal-title">Tambah Alternatif</h3>
+    <form id="alt-form" onsubmit="saveAltForm(event)">
+      <input type="hidden" id="f-editid">
+      <div class="field"><label>Nama Unit</label><input type="text" id="f-nama" required placeholder="mis. Honda Beat 2020"></div>
+      <div class="field-grid">
+        <div class="field"><label>Harga (Rp)</label><input type="number" id="f-harga" required min="0" step="1"></div>
+        <div class="field"><label>Tahun Produksi</label><input type="number" id="f-tahun" required min="1990" max="2026" step="1"></div>
+        <div class="field"><label>Kondisi Mesin (0–100)</label><input type="number" id="f-mesin" required min="0" max="100" step="1"></div>
+        <div class="field"><label>Jarak Tempuh (Km)</label><input type="number" id="f-km" required min="0" step="1"></div>
+        <div class="field"><label>Kelengkapan Surat (0–100)</label><input type="number" id="f-surat" required min="0" max="100"></div>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button type="submit" class="btn primary">Simpan</button>
+        <button type="button" class="btn" onclick="closeAltModal()">Batal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
